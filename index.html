@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المعماري المحترف V2 | StairArchitect Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #101418;
+            --panel-bg: rgba(22, 30, 41, 0.95);
+            --blueprint-blue: #0099ff;
+            --blueprint-grid: rgba(0, 153, 255, 0.1);
+            --text-main: #e0e6ed;
+            --accent: #00f0ff;
+            --warning: #ffcc00;
+            --danger: #ff3333;
+            --success: #00ff66;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* الخلفية الهندسية */
+        .blueprint-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: 
+                linear-gradient(var(--blueprint-grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--blueprint-grid) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .shapes {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden; z-index: -1;
+        }
+        .triangle {
+            position: absolute; width: 0; height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 35px solid rgba(0, 240, 255, 0.05);
+            animation: float 20s infinite linear;
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+
+        /* الحاوية الرئيسية */
+        .container {
+            max-width: 1200px; margin: 30px auto; padding: 20px;
+            display: grid; grid-template-columns: 1fr 1.5fr; gap: 25px;
+        }
+        @media(max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid #2a3b4c; border-radius: 4px; padding: 25px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5); position: relative;
+        }
+        .panel::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, var(--blueprint-blue), var(--accent));
+        }
+
+        h2 {
+            color: var(--blueprint-blue); font-size: 1.2rem; margin-bottom: 20px;
+            border-bottom: 1px solid #2a3b4c; padding-bottom: 10px;
+        }
+
+        /* أنماط الإدخال */
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 0.85rem; color: #8b9bb4; margin-bottom: 5px; }
+        .input-group input {
+            width: 100%; background: #0b1015; border: 1px solid #2a3b4c;
+            color: var(--accent); padding: 10px; font-family: 'Courier New', monospace;
+            font-weight: bold; font-size: 1.1rem; transition: 0.3s;
+        }
+        .input-group input:focus { border-color: var(--blueprint-blue); box-shadow: 0 0 10px rgba(0, 153, 255, 0.2); }
+        .input-group input.error { border-color: var(--danger); color: var(--danger); }
+
+        /* منطقة التحكم الرئيسية */
+        .control-area {
+            background: rgba(0,0,0,0.2); padding: 20px; border-radius: 4px;
+            margin-bottom: 20px; border: 1px dashed #2a3b4c;
+        }
+        .control-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        .val-display { text-align: center; font-size: 0.9rem; color: #8b9bb4; margin-top: 5px; }
+        .blondel-box {
+            text-align: center; margin-top: 15px; padding-top: 10px;
+            border-top: 1px solid #2a3b4c; font-size: 0.9rem; color: #8b9bb4;
+        }
+
+        /* شبكة النتائج */
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .res-card {
+            background: rgba(255,255,255,0.02); padding: 15px;
+            border-right: 3px solid var(--blueprint-blue);
+        }
+        .res-card.error { border-right-color: var(--danger); }
+        .res-card.valid { border-right-color: var(--success); }
+        .res-label { font-size: 0.8rem; color: #8b9bb4; margin-bottom: 5px;}
+        .res-value { font-size: 1.2rem; font-family: 'Courier New'; color: #fff; font-weight: bold; }
+        .sub-value { font-size: 0.85rem; color: var(--accent); display: block; margin-top: 2px; }
+
+        /* الأزرار والحل */
+        .solve-btn {
+            width: 100%; background: linear-gradient(45deg, #cc9900, #ffcc00);
+            color: #000; border: none; padding: 15px; font-weight: bold; font-size: 1.1rem;
+            cursor: pointer; margin-top: 20px; opacity: 0.5; pointer-events: none; transition: 0.3s;
+        }
+        .solve-btn.active { opacity: 1; pointer-events: all; }
+        .solve-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255, 204, 0, 0.3); }
+
+        .solver-output {
+            margin-top: 20px; padding: 20px; background: rgba(255, 204, 0, 0.05);
+            border: 1px dashed var(--warning); display: none;
+        }
+        .solver-output.show { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .detail-row {
+            display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .detail-row:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div class="blueprint-bg"></div>
+<div class="shapes" id="shapes"></div>
+
+<div class="container">
+    <!-- المدخلات -->
+    <div class="panel">
+        <h2><span style="font-size:1.5em">📐</span> بيانات المشروع</h2>
+        
+        <div class="input-row">
+            <div class="input-group">
+                <label>ارتفاع الدور (م)</label>
+                <input type="number" id="hFloor" value="3.10" step="0.01">
+            </div>
+            <div class="input-group">
+                <label>سمك التشطيب (م)</label>
+                <input type="number" id="hFinish" value="0.10" step="0.01">
+            </div>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group">
+                <label>طول البئر (م)</label>
+                <input type="number" id="lWell" value="4.50" step="0.05">
+            </div>
+            <div class="input-group">
+                <label>عرض البئر (م)</label>
+                <input type="number" id="wWell" value="3.00" step="0.05">
+            </div>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group">
+                <label>عرض القلبه (م) [مينيمم 1.10]</label>
+                <input type="number" id="wFlight" value="1.10" step="0.05">
+            </div>
+            <div class="input-group">
+                <label>سمك الفاصل/الدرابزين (م)</label>
+                <input type="number" id="gap" value="0.12" step="0.01">
+            </div>
+        </div>
+
+        <!-- منطقة التحكم الجديدة -->
+        <div class="control-area">
+            <label style="color:var(--text-main); font-weight:bold; display:block; margin-bottom:15px;">أبعاد الدرجة (علاقة عكسية)</label>
+            
+            <div class="control-inputs">
+                <!-- القائمة -->
+                <div class="input-group">
+                    <label>القائمة (ق) [15 - 18]</label>
+                    <input type="number" id="riserInput" value="16" step="0.1" style="color:var(--warning)">
+                    <div class="val-display">الارتفاع الرأسي</div>
+                </div>
+
+                <!-- النائمة -->
+                <div class="input-group">
+                    <label>النائمة (ن) [27 - 30]</label>
+                    <input type="number" id="treadInput" value="29" step="0.1" style="color:var(--success)">
+                    <div class="val-display">العمق الأفقي</div>
+                </div>
+            </div>
+
+            <div class="blondel-box">
+                معادلة بلونديل: 2ق + ن = <span id="blondelVal" style="color:#fff; font-weight:bold;">00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- النتائج -->
+    <div class="panel">
+        <h2><span style="font-size:1.5em">📊</span> تفاصيل التصميم</h2>
+        
+        <div class="results-grid">
+            <div class="res-card">
+                <div class="res-label">الإجمالي الكلي</div>
+                <div class="res-value" id="resStepsTotal">--</div>
+                <span class="sub-value">درجة (قائمة)</span>
+            </div>
+            <div class="res-card">
+                <div class="res-label">ارتفاع القائمة الفعلي</div>
+                <div class="res-value" id="resRealRiser">--</div>
+                <span class="sub-value">سم</span>
+            </div>
+            <div class="res-card">
+                <div class="res-label">طول القلبه الأفقي</div>
+                <div class="res-value" id="resRunLen">--</div>
+                <span class="sub-value">متر</span>
+            </div>
+            <div class="res-card">
+                <div class="res-label">عرض الفانوس</div>
+                <div class="res-value" id="resFanous">--</div>
+                <span class="sub-value">متر</span>
+            </div>
+        </div>
+
+        <div style="margin-top:20px;">
+            <h3 style="color:#8b9bb4; font-size:1rem; margin-bottom:10px;">تفاصيل القلبه الواحدة</h3>
+            <div class="results-grid">
+                <div class="res-card">
+                    <div class="res-label">عدد القوائم (الدرج)</div>
+                    <div class="res-value" id="flightRisersVal">--</div>
+                </div>
+                <div class="res-card">
+                    <div class="res-label">عدد النوائم</div>
+                    <div class="res-value" id="flightTreadsVal">--</div>
+                    <span class="sub-value">(القوائم - 1)</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:25px; border-top:1px dashed #2a3b4c; padding-top:20px;">
+            <div class="results-grid">
+                <div class="res-card" id="cardBasta">
+                    <div class="res-label">عرض البسطة/الصدفة المتاح</div>
+                    <div class="res-value" id="resLandingWidth">--</div>
+                    <span class="sub-value">متر</span>
+                </div>
+                <div class="res-card" id="cardStatus">
+                    <div class="res-label">الحالة الهندسية</div>
+                    <div class="res-value" style="font-size:1rem;" id="resStatusTxt">--</div>
+                </div>
+            </div>
+        </div>
+
+        <button id="btnSolve" class="solve-btn" onclick="runSolver()">
+            <span>⚠️ حل المعضلة (ترحيل الدرج)</span>
+        </button>
+
+        <div id="solverArea" class="solver-output">
+            <h3 style="color:var(--warning); margin-bottom:15px;">✨ الحل الهندسي المقترح (ترحيل للبسطات)</h3>
+            
+            <div class="detail-row">
+                <span>اجمالي المرحل (قلبتين):</span>
+                <span style="font-weight:bold; color:var(--text-main)"><span id="solTotalMovedR">0</span> قوائم / <span id="solTotalMovedT">0</span> نوائم</span>
+            </div>
+            <div class="detail-row">
+                <span>المرحل من كل قلبه:</span>
+                <span style="font-weight:bold; color:var(--warning)"><span id="solFlightMovedR">0</span> قوائم / <span id="solFlightMovedT">0</span> نوائم</span>
+            </div>
+            <div class="detail-row">
+                <span>المتبقي في كل قلبه:</span>
+                <span style="font-weight:bold; color:var(--success)"><span id="solRemRiser">0</span> قوائم / <span id="solRemTread">0</span> نوائم</span>
+            </div>
+            <div style="margin-top:10px; border-top:1px solid rgba(255,255,255,0.1); padding-top:10px;">
+                <div class="detail-row">
+                    <span>طول القلبه الجديد:</span>
+                    <span id="solRun" style="color:var(--blueprint-blue)">0.00 م</span>
+                </div>
+                <div class="detail-row">
+                    <span>عرض الصدفة الجديد:</span>
+                    <span id="solSadafa" style="color:var(--success)">0.00 م</span>
+                </div>
+                <div class="detail-row">
+                    <span>عرض البسطة (ثابت):</span>
+                    <span id="solBasta" style="color:var(--success)">0.00 م</span>
+                </div>
+            </div>
+            <p id="solConclusion" style="margin-top:15px; font-weight:bold; text-align:center;"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // إنشاء الخلفية
+    const shapesContainer = document.getElementById('shapes');
+    for(let i=0; i<15; i++) {
+        let tri = document.createElement('div');
+        tri.className = 'triangle';
+        tri.style.left = Math.random() * 100 + '%';
+        tri.style.animationDuration = (15 + Math.random() * 20) + 's';
+        tri.style.animationDelay = (Math.random() * 10) + 's';
+        shapesContainer.appendChild(tri);
+    }
+
+    // العناصر
+    const riserInput = document.getElementById('riserInput');
+    const treadInput = document.getElementById('treadInput');
+    const wFlightInput = document.getElementById('wFlight');
+    
+    // عناصر العرض
+    const disp = {
+        blondel: document.getElementById('blondelVal'),
+        totalSteps: document.getElementById('resStepsTotal'),
+        realRiser: document.getElementById('resRealRiser'),
+        flightRisers: document.getElementById('flightRisersVal'),
+        flightTreads: document.getElementById('flightTreadsVal'),
+        runLen: document.getElementById('resRunLen'),
+        fanous: document.getElementById('resFanous'),
+        landingW: document.getElementById('resLandingWidth'),
+        statusTxt: document.getElementById('resStatusTxt'),
+        cardBasta: document.getElementById('cardBasta'),
+        cardStatus: document.getElementById('cardStatus'),
+        btnSolve: document.getElementById('btnSolve'),
+        solverArea: document.getElementById('solverArea'),
+        // Solver outputs
+        solTotalR: document.getElementById('solTotalMovedR'),
+        solTotalT: document.getElementById('solTotalMovedT'),
+        solFlightR: document.getElementById('solFlightMovedR'),
+        solFlightT: document.getElementById('solFlightMovedT'),
+        solRemR: document.getElementById('solRemRiser'),
+        solRemT: document.getElementById('solRemTread'),
+        solRun: document.getElementById('solRun'),
+        solSadafa: document.getElementById('solSadafa'),
+        solBasta: document.getElementById('solBasta'),
+        solConc: document.getElementById('solConclusion')
+    };
+
+    // المعادلة الثابتة
+    const BLONDEL_TARGET = 61;
+
+    // دوال التزامن (نفس الكود المطلوب)
+    function updateFromRiser(val) {
+        val = parseFloat(val);
+        let t = BLONDEL_TARGET - (2 * val);
+        t = Math.round(t * 10) / 10;
+        treadInput.value = t;
+        calculate();
+    }
+
+    function updateFromTread(val) {
+        val = parseFloat(val);
+        let r = (BLONDEL_TARGET - val) / 2;
+        r = Math.round(r * 10) / 10;
+        riserInput.value = r;
+        calculate();
+    }
+
+    // المستمعات
+    riserInput.addEventListener('input', (e) => updateFromRiser(e.target.value));
+    treadInput.addEventListener('input', (e) => updateFromTread(e.target.value));
+
+    // باقي المدخلات
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(inp => {
+        if(inp.id !== 'riserInput' && inp.id !== 'treadInput') {
+            inp.addEventListener('input', calculate);
+        }
+    });
+
+    // المتغيرات العالمية للحساب
+    let g_totalSteps = 0;
+    let g_tread = 0;
+    let g_risersPerFlight = 0;
+
+    function calculate() {
+        disp.solverArea.classList.remove('show');
+
+        // قراءة القيم
+        const H_floor = parseFloat(document.getElementById('hFloor').value) || 0;
+        const H_finish = parseFloat(document.getElementById('hFinish').value) || 0;
+        const TotalH = H_floor + H_finish;
+        const wFlight = parseFloat(wFlightInput.value) || 0;
+
+        // التحقق من عرض القلبه
+        if (wFlight < 1.10) {
+            wFlightInput.classList.add('error'); // تلوين الخانة بالأحمر
+        } else {
+            wFlightInput.classList.remove('error');
+        }
+
+        // 1. حساب عدد الدرجات بناء على القائمة المدخلة (Target)
+        let targetRiser = parseFloat(riserInput.value);
+        let steps = Math.round((TotalH * 100) / targetRiser);
+        if (steps % 2 !== 0) steps++; // إجبار الزوجي
+        g_totalSteps = steps;
+
+        // 2. حساب القائمة الفعلية
+        let realRiser = (TotalH * 100) / steps;
+
+        // 3. قراءة النائمة
+        g_tread = parseFloat(treadInput.value);
+
+        // تحديث واجهة بلونديل
+        let blondel = (2 * targetRiser) + g_tread;
+        disp.blondel.innerText = blondel.toFixed(1);
+
+        // تحديث النتائج الأساسية
+        disp.totalSteps.innerText = steps;
+        disp.realRiser.innerText = realRiser.toFixed(2);
+        
+        // تفاصيل القلبه
+        g_risersPerFlight = steps / 2;
+        let treadsPerFlight = g_risersPerFlight - 1; // قانون: النوائم = القوائم - 1
+        
+        disp.flightRisers.innerText = g_risersPerFlight;
+        disp.flightTreads.innerText = treadsPerFlight;
+
+        // الأبعاد الأفقية
+        let runLen = treadsPerFlight * (g_tread / 100);
+        disp.runLen.innerText = runLen.toFixed(2);
+
+        // الفانوس
+        const wWell = parseFloat(document.getElementById('wWell').value);
+        const gap = parseFloat(document.getElementById('gap').value);
+        const fanous = wWell - (2 * wFlight) - (2 * gap);
+        disp.fanous.innerText = fanous.toFixed(2);
+        disp.fanous.style.color = fanous < 0 ? 'var(--danger)' : '#fff';
+
+        // البسطة
+        const lWell = parseFloat(document.getElementById('lWell').value);
+        const remaining = lWell - runLen;
+        const landingW = remaining / 2;
+        
+        disp.landingW.innerText = landingW.toFixed(2);
+
+        // التحقق من الحالة
+        if (landingW < wFlight) {
+            disp.cardBasta.className = "res-card error";
+            disp.cardStatus.className = "res-card error";
+            disp.statusTxt.innerText = "غير مطابق (البسطات ضيقة)";
+            disp.statusTxt.style.color = "var(--danger)";
+            disp.btnSolve.classList.add('active');
+        } else {
+            disp.cardBasta.className = "res-card valid";
+            disp.cardStatus.className = "res-card valid";
+            disp.statusTxt.innerText = "تصميم سليم ومطابق";
+            disp.statusTxt.style.color = "var(--success)";
+            disp.btnSolve.classList.remove('active');
+        }
+    }
+
+    function runSolver() {
+        const wFlight = parseFloat(wFlightInput.value);
+        const lWell = parseFloat(document.getElementById('lWell').value);
+        
+        // الهدف: ترحيل درجات لتقليل طول القلبه وزيادة البسطات
+        let solved = false;
+        let movedPerFlight = 0; // عدد الدرجات المرحلة من كل قلبه
+        let finalRun = 0;
+        let finalSadafa = 0;
+
+        // نجرب ترحيل 1، 2، 3 درجات من كل قلبه
+        for(let i=1; i<=5; i++) {
+            // القلبه الجديدة: عدد النوائم يقل بمقدار i
+            let originalTreads = g_risersPerFlight - 1;
+            let newTreads = originalTreads - i; 
+            
+            let newRunLen = newTreads * (g_tread / 100);
+            
+            // المساحة المتبقية الكلية
+            let totalRemaining = lWell - newRunLen;
+            
+            // البسطة ثابتة (الحد الأدنى)
+            let basta = wFlight;
+            // الصدفة تأخذ الباقي
+            let sadafa = totalRemaining - basta;
+            
+            if(sadafa >= wFlight) {
+                movedPerFlight = i;
+                finalRun = newRunLen;
+                finalSadafa = sadafa;
+                solved = true;
+                break;
+            }
+        }
+
+        // عرض النتائج التفصيلية
+        disp.solverArea.classList.add('show');
+        
+        if(solved) {
+            // المرحل
+            disp.solTotalR.innerText = movedPerFlight * 2; // اجمالي القوائم المرحلة (2 * مرحل القلبه)
+            disp.solTotalT.innerText = movedPerFlight * 2; // اجمالي النوائم المرحلة (يساوي القوائم كما طلبت)
+            
+            disp.solFlightR.innerText = movedPerFlight;
+            disp.solFlightT.innerText = movedPerFlight;
+            
+            // المتبقي
+            let remRisers = g_risersPerFlight - movedPerFlight;
+            let remTreads = (g_risersPerFlight - 1) - movedPerFlight;
+            
+            disp.solRemR.innerText = remRisers;
+            disp.solRemT.innerText = remTreads;
+            
+            // الأبعاد
+            disp.solRun.innerText = finalRun.toFixed(2) + " م";
+            disp.solSadafa.innerText = finalSadafa.toFixed(2) + " م";
+            disp.solBasta.innerText = wFlight.toFixed(2) + " م";
+            
+            disp.solConc.innerText = "✅ تم الحل بنجاح: الأبعاد الآن مطابقة للكود الهندسي.";
+            disp.solConc.style.color = "var(--success)";
+        } else {
+            disp.solConc.innerText = "❌ تعذر الحل: أبعاد البئر صغيرة جداً.";
+            disp.solConc.style.color = "var(--danger)";
+             // تصفير القيم
+            disp.solTotalR.innerText = "-"; disp.solTotalT.innerText = "-";
+            disp.solFlightR.innerText = "-"; disp.solFlightT.innerText = "-";
+            disp.solRemR.innerText = "-"; disp.solRemT.innerText = "-";
+            disp.solRun.innerText = "-"; disp.solSadafa.innerText = "-"; disp.solBasta.innerText = "-";
+        }
+    }
+
+    // التشغيل الأولي
+    window.onload = function() {
+        calculate();
+    }
+</script>
+
+</body>
+</html>
